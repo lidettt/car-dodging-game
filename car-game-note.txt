@@ -1,0 +1,491 @@
+Mini Car game project
+- layout : road , car, buttons
+- Move the car left or right by press on the buttons :
+  - the car styled is left:125px (this makes it stay in the middle)
+  - when we want to move the car left or right by pressing the buttons just use the left style to calculate
+  - in the div car : after className add : style = {`left : ${carPosition}`}
+  - carPosition is from useState 
+- function for the buttons 
+  - setCarPosition(prev => Math.max(prev -20,0))
+    this is a setCarPosition function that take from carPosition useState
+  - using prev because we update it based on the previous value
+  - Math.max(prev -20,0) this prevent the car from going off the road is the prev-20 is less than 0 it will return 0
+    so your car never goes left beyond 0px
+  Example : Let’s say your current carPosition is 10.
+            If you click Left:
+            prev - 20 = -10
+            Math.max(-10, 0) = 0
+            So the car stays at 0, and doesn’t move off-screen.
+
+- prev is just a variable that represents the current value of carPosition at the exact time this function runs.
+- the width of the road is 300px but the car is 50x 
+- because of the style we initial put as in left : 125px so when we dont want it to go off the road to the left we prevent
+it by stop it from going beyond 0 , code : Math.max(prev - 20 ,0)
+- but the opposite when going right , code : Math.min(prev + 20, 250) if it's above 250 it will stay at 250px
+
+
+
+18/06/2025
+new approach : CHANGE THE CAR TO MOVE ONLY 3 LANES NOT BY PIXELS 
+start by create a new array that has three values of the pixels for the car : const lanePositions = [50,125,200];
+												left, middle, right
+next create a useState to calculate and move the car position by lane : const [lane, setLane] = useState(1); this is to make sure it always start in the middle 1 is the value of the 
+array, 
+then 2 functions moveLeft and moveRight , setLane((prev) => Math.max(prev - 1, 0)); use the setLane function in the useState and prev as the parameters to make sure it's calculate
+base on the previous value (like when the car is on the left and u press right button, the car move to the right only a lane on go straight to the right; Math.max to make sure
+the max value only goes equal or above 0 (this is also the array's value so it wont go off the screen)) when the function is clicked will calculate by the prev value and move it
+one lane to the right
+
+
+19/06/2025
+Step 4.1 : Add state for obstacles
+  const [obstacles , setObstacles] = useState([]);
+     4.2 : Automatically add obstacles
+setInterval() is a built-in JavaScript function that allows you to run some code again and again, with a specific time gap in between.
+setInterval(() => {
+    const newObstacle = {
+      id: Math.random(),
+      lanes: Math.floor(Math.random() * 3),
+      y: 0,
+    };
+    setObstacles((prevObstacles) => [...prevObstacles, newObstacle]);
+  }, 1000);
+this create a new object that contain the newObstacles by its id,lane , and position then update it to the setObstacles state 
+also using prev so it updates after the current obstacles and also adding new ones
+--  like a factory that creates and adds new obstacles to your game once per second
+
+23/06/2025
+Step 4.3 : Render the Obstacles
+
+This code runs during rendering — to display the obstacles on screen.
+obstacles.map((ob) => { ... })
+This loops through the obstacles array — which is an array of objects, not numbers like 0, 1, 2.
+Instead, each ob looks like this:
+{
+  id: someNumber,
+  lane: 0 | 1 | 2,  // ← This is the part that *is* 0, 1, or 2
+  y: someYPosition
+}
+
+  return () => clearInterval(intervalId);
+}, []);
+so that code help remove and stop interval to stop running after it left the screen?
+
+*** Step 4.1 + 4.3 my own explaination after chatgpt said YES VOEUN That's exactly right lol 
+"ohhhh soo that's mean the setInterval above is creating new obstacles 1 second at a time and add it to the newObstacles 
+object that has properties like id, lane, and y position and after that we map thru the obstacles object and 
+it loop thru each object we created in the newObstacles and pass it to ob and then we return back a div after the loop thru 
+and make the div has properties like id, lane, y position so we can display it right and control each obstacles?"
+
+
+
+What useEffect(() => { ... }, []) Does
+🧠 Meaning:
+React runs the code inside the useEffect only once, when the component first mounts (appears on the screen).
+
+It does not run again unless you change the dependency array [].
+ 
+
+
+-- Summary for 23/06/2025 : update the code for the interval that wrote on 19th to wrap it in useEffect 
+                            understand the 4.1 & 4.3 steps 
+                            add the clearInterval so the interval only run one and not a lot so wont cause bug
+                            map thru the obstacles array and return back as generated div for each obstacles object
+
+
+24/06/2023
+Make the obstacles fall like a game (change y position of every obstacles)
+- we need to loop thru every obstacles including the old + the new ones 
+- but also need to wrap it in useEffect to make it render when we start the game and refresh
+- wrap it in the setInterval to make it drop at any seconds each
+code : useEffect(()=>{
+const intervalId = setInterval (()=>{
+
+}
+
+)
+})
+
+
+- loop : setObstacles((prev) =>{
+return prev.map((ob)=>{
+return {
+...ob,
+y: ob.y + 5
+}
+})
+})
+
+- the prev the a reference of old + new obstacles
+- ob is a new parameter also the same as prev and now we map thru it one by one
+- ...ob, is the values that are already in the array and we still display it from old to new 
+- y: ob.y + 5 means we are updating the obstacle’s y position by adding 5 pixels to its current y value.
+We do this inside .map(), which loops through every obstacle in the array.
+For each ob, we return a new object that copies the old one (...ob) but updates the y so the obstacle appears to move down the screen.
+
+add this after .map() : .filter((ob) => ob.y < 500)
+- Remove any obstacle that has moved beyond 500px from the top (i.e. off-screen).
+
+
+25/06/2025 : Check for the collision (if the car hit any obstacle show gamme over)
+
+first add another useState code : const[gameOver,setGameOver] = useState(false);
+-- check for collision 
+- run the code every 100ms so use useEffect and setInterval
+- looop through every obstacles : use foreach
+                                  We use .forEach() because:
+				  We’re just checking a condition
+				  We don’t need to return anything
+			          We're not building a new array — just triggering a side effect (setting state)
+- put a condition in foreach to check if the lane of the obstacle that we looped in foreach is the same as the lane of the car or not
+if(ob.lane === lane)
+- also check if the top positions of each obstacles is near the car yet (ob.y > 400)
+this check the obstacles coming from the top from y =0 to if y > 400 if y start to get bigger than 400
+it's gonna hit the car
+- at the end of the useEffect we need to add dependency array to make sure that this useEffect only run when the dependency array chnages
+useEffect(() => {
+  // some logic...
+}, [obstacles, lane]);
+- this mean “Only re-run this useEffect when either obstacles or lane changes.”
+
+
+-- When the collision happen : game over
+- add the message first :  {gameOver && <div className="game-over">Game Over</div>} write this in the main return 
+and it means if the gameOver state is true we display Game Over
+
+-- adding the if(gameOver)return in the useEffect before every setIntervall
+- when gameOver becomes true, the effect immediately returns before setting up the interval (this is like stop the game because the game start due to the interval)
+So no new interval is created while gameOver is true.
+This effectively pauses obstacle creation or movement because your interval setup is skipped.
+
+
+
+-- check for collusion
+  useEffect(() => {
+    for (let ob of obstacles) {
+      if (ob.lane === lane && ob.y > 400) {
+        setGameOver(true);
+        break;
+      }
+    }
+  }, [obstacles, lane]);
+
+use this code instead of useEffect + setInterval because this is more effcient 
+- useEffect + for loop means the useEffect re-run everytime the obstacles and lane changes instead of if we use useEffect + setInterval
+it checks depend on the time we set example (100...)
+- for (let ob of obstacles) loop every obstacle object in the obstacles array and then the if statement
+check for if any each of the obstacle is in the same lane as the car and also check if the obstacle has fall down to the car yet
+if both of these are true we set the gameOver to true and the gameOver take effect and break this loop
+
+
+setTimeout syntax the same as setInterval 
+- run the code after the delay time we set
+setTimeout(() => {
+  // code to run after the delay
+}, delayInMilliseconds);
+
+
+
+
+28/06/2025 
+-- add the pause button
+firstly add its state : const [pause, setPause] = useState(false);
+
+add a toggle function this is to toggle between pause and unpause(resume)
+function togglePause(){
+setPause((prev) => !prev;
+}
+The prev only refers to the previous value of the paused state — nothing else.
+
+this is the shortcut for this code : if (paused) {
+  setPaused(false);
+} else {
+  setPaused(true);
+}
+
+this is simply to check the game and pauseState if pause we set the state to true if unpause make it false and resume
+
+
+29/06/2025
+move on to set the score : set the score everytime the player(car) has dodged any obstacles
+first create a new state to save the score : const [score, setScore] = useState(0);
+<div className = "score">Score : {score}<\div> this is to display it write this in the jsx
+write this in the useEffect that make the obstacles fall
+- const stillOnScreen = newObstacles.filter((ob)=>{ob.y < 500}) this is to check how many or what are the obstacles that is still on the screen by checking its y position 
+if it hasn't reached 500 px yet (the car position) that mean that obstacle is still on the screen
+- const dodged = newObstacles.length - stillOnScreen.length this is to check how many obstacles that we dodged and save it in variable dodged
+by calculating the amount of the newObstacles that are falling minus the amount of the obstacles that are still on the screen
+- if(dodged > 0){
+setScore((prev) => prev + dodged); add this condition to check if the variable dodged is more than one and we set the score state by adding the existing values + the dodged
+}
+
+- return stillOnScreen
+This updates the obstacles state by removing the ones that have already fallen off the screen.
+
+
+
+-- add speed every 5 seconds (increase difficulty)
+first add a new state : const [speed, setSpeed] = useState(5); this 5 is the pixels amount that we start with every obstacles position and we eventually increase this so it will drops faster
+
+add a new useEffect and also another interval because we want to re-render due to the amount of time we set (5seconds)
+
+useEffect(() =>{
+if(gameOver || paused) return ; check the gameOver or pause first
+const speedInterval = setInterval(()=>{
+
+setSpeed((prev) => Math.min(prev+1,20); this will update the speed(obstacle's y position) by add the existing speed (start with 5 then + 1 every 5 seconds)
+
+-  so the speed will increas like this : 5,6,7,8,9 and stop at 20 because we used Math.min
+})
+
+})
+
+and also update the y : property y: ob.y + speed; in the falling obstacles useEffect
+and also add speed as another dependency array in this useEffect to make sure that the falling obstacles re-render everytime the speed change so it increases the speed next render too
+
+
+30/06/2025 save highscore to localstorage
+-- first create a new useState : const [highscore , setHighScore] = useState(()=> parseInt(localstorage.getItem("highscore")) || 0 );
+instead of giving it a default value to the useState we return a function instead that use getItem to take the value from highscore in the useState (previously saved high score from the browser's storage.)
+When the game starts, check if a high score exists in the browser.
+If it does, use it.
+If not, start from 0.
+
+
+-- to save highscore add code below the gameOVer useEffect 
+setHighScore((prevHighScore) = > {   // this use the setHighScore function and set prevHighScore as a parameter retrieve previous value (if there is one)
+if(score > prevHighScore){  // this is to check if the score in the current game is higher than the prevoius highscore or not if there is we need to save it in the highscore because it's going to become a new highscore
+then we return it 
+localstorage.setItem("highscore" , score);
+return score;
+}
+return prevHighScore
+})
+
+localStorage.getItem(key, value) // this is for getting
+localStorage.setItem(key, value) is a way to store data in your browser’s local storage. // this is for saving 
+
+
+
+01-07-2025 so tired today but at least set up firebase lol
+go to firebase.console
+get started with firebase -> create a new firebase project -> follow the step 
+dont tick the google analyz yet
+scroll down to authentication enable email and password
+go to project overview and select web 
+give it a name
+then copy the code it gave and then go to project and write command : npm install firebase
+
+copy and paste the code gpt give lol
+- import { initializeApp } from "firebase/app"; This imports the Firebase core function to initialize your app with your project’s credentials.
+- import { getAuth, GoogleAuthProvider } from "firebase/auth"; This brings in Authentication services, and lets you: Log users in/out,Use Google sign-in
+
+the config code that firebase gives 
+
+- const app = initializeApp(firebaseConfig);  This initializes your Firebase app using the credentials.
+- const auth = getAuth(app);  This gives you access to authentication functions like sign in, sign out, etc.
+- const googleProvider = new GoogleAuthProvider();  This sets up the Google sign-in method (you’ll use this later).
+
+then export
+
+
+
+07-07-2025 signup 
+-- the sign up form handling code (no firebase yet) its base code is kinda mostly the same and reuseable
+which mean if we use it in this project we're also likely can use this code to appy to other project
+-- code : const [value, setValue] = useState("");
+
+<input
+  value={value}
+  onChange={(e) => setValue(e.target.value)}
+/>
+
+function handleSubmit(e) {
+  e.preventDefault();
+  // Do something with the input value
+}
+
+
+-- first create the file 
+-- import useState to that file 
+-- create the sign up function 
+-- create useState for handling : email and password  useState const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("")
+
+then return the UI 
+<form onSubmit={handleSignUp}  // this will trigger when the submit is clicked
+
+-- input for the email & password
+<input
+        type="email"
+        placeholder="Email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+
+value is the variable in the setEmail state and onChange is to tracked what the user typed in the input and then update it by use
+setEmail using the value = email 
+
+same thing for password
+
+-- go to App.js import SignUp from './SignUp.js'
+
+-- render it :  <div>
+      <SignUp />
+    </div>
+
+
+
+-- firebase has a function that helps with create users : createUserWithEmailAndPassword
+import this and also import auth from firebase (this is in the firebase.js file)
+
+-- e.preventDefault this is a function from browser that make sure our page doesn't reload so we wont lose any information from our user
+
+try & catch block
+-- try {
+await createUserWithEmailAndPassword(auth,email,password); // this is to wait for the createuserfunction finish first before go to the next stage
+alert("Sign up successfully");} // this is to alert if our sign up is successfull
+catch (err){ // this is to catch any error
+console.log(err.message); // put the error to the console
+alert("Error : "+err.message);
+}
+
+
+-- test the sign up and then go to console.firebase to check the project settting -> authentication there will be the user that just created
+
+
+
+09/07/2025 update to put a signup form and sign form (basically) users have to signup or signin first before they can play the game
+-- update to check this in App.js cus the game.jsx should be for the game logic only
+- import useState, useEffect, auth, signout, onAuthStateChange
+- create two use state user, showSignIn, to check if user is sign In
+
+useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
+
+- the empty array [] at the end means:
+Only run once when the component loads — not again on every update.
+
+this code we have to create it in a useEffect so when the page load it runs so we can check whether the user is sign in or not
+- onAuthStateChange is a firebase listener it runs everytime the user login or out and it expects 2 arguments onAuthStateChanged(auth, callbackFunction)
+the auth is the firebase instance, (currentUser) act as the callback function that the currentUser is the variable that we store into
+chatgpt good example:
+Imagine you’re telling Firebase:
+
+"Hey Firebase, here’s my auth system — call me back any time a user signs in or out. When you do, give me the currentUser so I can store it."
+
+And Firebase is like:
+
+"Cool. I’ll keep checking. I’ll call you whenever something changes and send you that user info."
+
+
+-- add another useState gameStarted , to track if the game is started yet or not
+
+-- UI for the signin before the game
+{!user && (
+  showSignIn ? (
+    // Show SignIn form
+  ) : (
+    // Show SignUp form
+  )
+)}
+
+nested ternary operator
+
+
+13/07/2025 add a reset button & fade in or out when the game reset or restart
+-- add a reset 
+just add a button below the pause button and set the onClick to {restartGame} because this is the funciton we used to
+restart the game so it the same as the reset 
+
+-- add the fade 
+create another useState : [isFading , setIsFading] =  useState(false);
+and insert this in the restartGame function
+function restartGame() {
+  setIsFading(true); // ⬅️ Step 1: Trigger the fade-out effect
+
+  setTimeout(() => {
+    // ⬅️ Step 2: After 500ms (0.5 seconds)...
+
+    setLane(1);          // Reset car position
+    setScore(0);         // Reset score
+    setObstacles([]);    // Clear obstacles
+    setGameOver(false);  // End "game over" state
+    setIsFading(false);  // Remove the fade class → fade back in
+  }, 500); // 🕒 Wait 0.5s before doing all this
+}
+
+and then in the return UI <div className={`road-container ${isFading ? "fade" : ""}`}>
+this add another class but before add check first if the isFading is true if it is add fade if not add nothing
+
+
+-- now add if the user swipe the screen left or right make it move
+e.touches = [TouchObject]
+Each TouchObject contains info like:
+
+.clientX → Horizontal position
+
+.clientY → Vertical position
+
+.identifier → ID for tracking multi-finger gestures
+
+.target → The DOM element they touched
+
+this is built in the mobile browser to detect
+
+- add a use state that detect the swipe X position
+const [touchStartX , setTouchStartX] = useState(null); \\null mean nothing happen (user not touching)
+. It creates a piece of state to remember where the user's finger first touched the screen (X position).
+. We’ll use this to calculate how far they swiped later.
+create a fucntion to handle this 
+function handleTouchStart(e){
+setTouchStartX(e.touches[0].clientX); \\ the touches[0] to track the first finger the clientX is to get the position
+}📋 What’s inside e?
+Property	What it means
+e.touches	A list of all fingers currently touching the screen
+e.touches[0]	The first finger (most common in games)
+.clientX	How far from the left side of the screen it touched
+.clientY	How far from the top of the screen it touched
+e.target	Which element was touched
+
+create a handleTouchEnd(e){} function
+const touchEndX = e.changedTouches[0].clientX; \\ this is to check the position where the first finger lifted after swipe
+if (touchStartX === null) return ; this is the touch start doesn't happen we stop it (maybe user tapped too fast).
+
+then const deltaX = touchEndX - touchStartX ; - This calculates how far the finger **moved horizontally**.
+
+if(Math.abs(deltaX > 50) \\ We check if the finger moved more than 50px — if not, we ignore it (to avoid false triggers from small touches).
+** Math.abs give absolute numbers turn negative numbers into positive
+if(delta > 0){moveRight()} \\ this when the user swipe right from the x position perspective is
+-____________0_____________+ right > 0 , left<0;
+else{moveLeft()}
+
+lastly setTouchStartX(null) \\ Reset so the next swipe starts fresh.
+
+add this to the jsx 
+inside the road container div add
+onTouchStart={handleTouchStart}
+onTouchEnd={handleTouchEnd}
+
+
+-- add a function to support keyborad pressed (arrowleft, right and a & d)
+useEffect(()=>{
+function handleKeyDown(e){
+if(e.key === "ArrowLeft" || e.key.toLowerCase() ==== "a"){moveLeft();} // this is to check if the key press is arrow left or a then we make it move left
+
+}
+else if (e.key ==== "ArrowRight" || e.key.toLowerCase() === "d"){moveRight();} // same thing for the right}
+
+window.addEventListener("keydown" ,handleKeyDown); this is make the browser check for event like keydown and if the keydown is triggered run the handleKeyDown function
+
+})
+
+return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+
+The returned function inside useEffect removes the listener when your component unloads.
